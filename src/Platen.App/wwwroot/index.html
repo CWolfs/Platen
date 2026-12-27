@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en-GB" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Platen</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" />
+            <line x1="2" y1="12" x2="22" y2="12" class="brand-beam" />
+            <line x1="8" y1="7.5" x2="16" y2="7.5" />
+            <line x1="8" y1="16.5" x2="14" y2="16.5" />
+          </svg>
+          <span class="brand-name">Platen</span>
+        </div>
+
+        <button id="scannerStatusBtn" class="status-pill" type="button" title="Refresh scanner status">
+          <span id="statusDot" class="status-dot offline"></span>
+          <span id="statusLabel">Connecting</span>
+          <span id="adfBadge" class="inline-badge hidden"></span>
+        </button>
+
+        <div id="inkMeters" class="ink-meters hidden" title="Cartridge ink levels"></div>
+
+        <button id="clearJobsBtn" class="btn btn-secondary btn-small hidden" type="button">Clear job</button>
+        <button id="reconnectBtn" class="btn btn-secondary btn-small hidden" type="button">Reconnect</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="filename-group">
+          <input id="docTitleInput" class="input filename-input" type="text" placeholder="2026-12-27_Scan" aria-label="Document filename" />
+          <button id="suggestTitleBtn" class="btn btn-ghost btn-small" type="button" title="Suggest title from page text">Suggest</button>
+        </div>
+
+        <button id="quickSaveBtn" class="btn btn-primary" type="button" title="Ctrl+S">Save PDF</button>
+        <button id="saveAsBtn" class="btn btn-secondary" type="button" title="Ctrl+Shift+S">Save as</button>
+
+        <div class="segmented" role="group" aria-label="Theme">
+          <button id="themeNightBtn" class="seg-btn active" type="button">Night</button>
+          <button id="themeDayBtn" class="seg-btn" type="button">Day</button>
+        </div>
+
+        <button id="settingsBtn" class="btn btn-ghost btn-icon" type="button" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="left-rail">
+        <div class="segmented full-width" role="tablist">
+          <button id="tabScanBtn" class="seg-btn active" type="button" role="tab">Scan</button>
+          <button id="tabCleanupBtn" class="seg-btn" type="button" role="tab">Cleanup</button>
+        </div>
+
+        <div id="scanTabPane" class="rail-stack">
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Presets</h2>
+              <button id="savePresetBtn" class="btn btn-ghost btn-tiny" type="button">Save preset</button>
+            </div>
+            <div id="presetList" class="panel-body preset-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Scan settings</h2>
+            </div>
+            <div class="panel-body form-stack">
+              <div class="field">
+                <label>Source</label>
+                <div class="segmented full-width" id="sourceSegment">
+                  <button class="seg-btn active" data-source="auto" type="button">Auto</button>
+                  <button class="seg-btn" data-source="platen" type="button">Flatbed</button>
+                  <button class="seg-btn" data-source="feeder" type="button">Feeder</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="dpiSelect">Resolution</label>
+                  <select id="dpiSelect" class="input">
+                    <option value="75">75 DPI</option>
+                    <option value="100">100 DPI</option>
+                    <option value="200">200 DPI</option>
+                    <option value="300" selected>300 DPI</option>
+                    <option value="600">600 DPI</option>
+                    <option value="1200">1200 DPI</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="colourSelect">Colour</label>
+                  <select id="colourSelect" class="input">
+                    <option value="greyscale">Greyscale</option>
+                    <option value="colour">Colour</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="paperSizeSelect">Paper size</label>
+                  <select id="paperSizeSelect" class="input">
+                    <option value="auto">Full size</option>
+                    <option value="a4">A4</option>
+                    <option value="letter">US Letter</option>
+                    <option value="legal">US Legal</option>
+                    <option value="photo4x6">4 × 6 photo</option>
+                    <option value="photo5x7">5 × 7 photo</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="scanCleanupSelect">Cleanup</label>
+                  <select id="scanCleanupSelect" class="input">
+                    <option value="original">Original</option>
+                    <option value="magicDocument">Magic doc</option>
+                    <option value="crispGreyscale">Crisp grey</option>
+                    <option value="highContrastBw">Sharp B&amp;W</option>
+                    <option value="photoVivid">Photo vivid</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="check-group">
+                <label class="checkbox-row"><input id="autoCropCheck" type="checkbox" /> Auto-crop</label>
+                <label class="checkbox-row"><input id="autoDeskewCheck" type="checkbox" checked /> Auto-deskew</label>
+                <label class="checkbox-row"><input id="autoOrientCheck" type="checkbox" /> Auto-orient</label>
+              </div>
+
+              <div class="scan-actions">
+                <button id="scanNowBtn" class="btn btn-primary full-width" type="button" title="Ctrl+Enter">Scan</button>
+                <div class="scan-secondary-row">
+                  <button id="previewScanBtn" class="btn btn-secondary" type="button">Preview</button>
+                  <button id="importFilesBtn" class="btn btn-secondary" type="button">Import</button>
+                </div>
+                <button id="duplexBacksBtn" class="btn btn-secondary full-width hidden" type="button">Scan duplex backs</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="cleanupTabPane" class="rail-stack hidden">
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Cleanup profile</h2>
+              <button id="applyAllCleanupBtn" class="btn btn-ghost btn-tiny" type="button">Apply to all</button>
+            </div>
+            <div class="panel-body mode-grid" id="cleanupModeGrid">
+              <button class="mode-btn" data-mode="original" type="button">Original</button>
+              <button class="mode-btn" data-mode="magicDocument" type="button">Magic document</button>
+              <button class="mode-btn" data-mode="crispGreyscale" type="button">Crisp greyscale</button>
+              <button class="mode-btn" data-mode="highContrastBw" type="button">High-contrast B&amp;W</button>
+              <button class="mode-btn" data-mode="photoVivid" type="button">Photo vivid</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Geometry</h2>
+              <button id="resetEditsBtn" class="btn btn-ghost btn-tiny" type="button">Reset</button>
+            </div>
+            <div class="panel-body action-grid">
+              <button id="toolRotateLeft" class="btn btn-secondary btn-small" type="button">Rotate left</button>
+              <button id="toolRotateRight" class="btn btn-secondary btn-small" type="button">Rotate right</button>
+              <button id="toolAutoCrop" class="btn btn-secondary btn-small" type="button">Auto-crop</button>
+              <button id="toolAutoDeskew" class="btn btn-secondary btn-small" type="button">Auto-deskew</button>
+              <button id="toolAutoOrient" class="btn btn-secondary btn-small" type="button">Auto-orient</button>
+              <button id="toolCropBox" class="btn btn-secondary btn-small" type="button">Manual crop</button>
+              <button id="toolSplitItems" class="btn btn-secondary btn-small" type="button">Split items</button>
+              <button id="toolSplitSpread" class="btn btn-secondary btn-small" type="button">Split spread</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Tone and angle</h2>
+            </div>
+            <div class="panel-body form-stack">
+              <div class="slider-field">
+                <div class="slider-head"><span>Deskew</span><span id="deskewVal">0.0°</span></div>
+                <input id="deskewSlider" type="range" min="-10" max="10" step="0.25" value="0" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-head"><span>Brightness</span><span id="brightnessVal">0</span></div>
+                <input id="brightnessSlider" type="range" min="-40" max="40" step="2" value="0" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-head"><span>Contrast</span><span id="contrastVal">0</span></div>
+                <input id="contrastSlider" type="range" min="-40" max="40" step="2" value="0" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-head"><span>Sharpness</span><span id="sharpnessVal">0</span></div>
+                <input id="sharpnessSlider" type="range" min="0" max="80" step="5" value="0" />
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <section class="canvas-pane">
+        <div id="scanBanner" class="scan-banner hidden">
+          <span class="spinner"></span>
+          <span id="scanBannerText">Scanning page</span>
+          <button id="cancelScanBtn" class="btn btn-danger btn-small" type="button">Cancel</button>
+        </div>
+
+        <div id="emptyStage" class="empty-stage">
+          <div class="empty-card">
+            <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <line x1="8" y1="8" x2="16" y2="8" />
+              <line x1="8" y1="16" x2="13" y2="16" />
+            </svg>
+            <h2>Ready to scan</h2>
+            <p id="emptyHint">Load the feeder or place a sheet on the flatbed.</p>
+            <div class="empty-actions">
+              <button id="emptyScanBtn" class="btn btn-primary" type="button">Scan</button>
+              <button id="emptyPreviewBtn" class="btn btn-secondary" type="button">Preview</button>
+              <button id="emptyImportBtn" class="btn btn-secondary" type="button">Import images</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="viewerStage" class="viewer-stage hidden">
+          <div id="sheetViewport" class="sheet-viewport">
+            <div id="sheetWrapper" class="sheet-wrapper">
+              <img id="pageImage" alt="Scanned page" draggable="false" />
+              <div id="cropOverlay" class="crop-overlay hidden">
+                <div id="cropBox" class="crop-box">
+                  <span class="crop-handle nw" data-handle="nw"></span>
+                  <span class="crop-handle ne" data-handle="ne"></span>
+                  <span class="crop-handle sw" data-handle="sw"></span>
+                  <span class="crop-handle se" data-handle="se"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="cropBar" class="floating-bar hidden">
+            <span class="bar-label">Drag corners to crop</span>
+            <button id="applyCropBtn" class="btn btn-primary btn-small" type="button">Apply crop</button>
+            <button id="cancelCropBtn" class="btn btn-secondary btn-small" type="button">Cancel</button>
+          </div>
+
+          <div id="viewerBar" class="floating-bar">
+            <button id="zoomOutBtn" class="btn btn-ghost btn-small" type="button" title="Zoom out">-</button>
+            <button id="zoomFitBtn" class="btn btn-ghost btn-small" type="button">Fit</button>
+            <button id="zoomInBtn" class="btn btn-ghost btn-small" type="button" title="Zoom in">+</button>
+            <span class="bar-sep"></span>
+            <button id="barRotateLeft" class="btn btn-ghost btn-small" type="button" title="L">Rotate left</button>
+            <button id="barRotateRight" class="btn btn-ghost btn-small" type="button" title="R">Rotate right</button>
+            <button id="barCropBtn" class="btn btn-ghost btn-small" type="button">Crop</button>
+            <button id="barCompareBtn" class="btn btn-ghost btn-small" type="button">Hold for original</button>
+            <span class="bar-sep"></span>
+            <button id="barCopyTextBtn" class="btn btn-ghost btn-small" type="button">Copy text</button>
+            <button id="barCopyImgBtn" class="btn btn-ghost btn-small" type="button">Copy image</button>
+            <span class="bar-sep"></span>
+            <button id="barDeleteBtn" class="btn btn-danger btn-small" type="button" title="Delete">Delete</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right-rail">
+        <section class="panel pages-panel">
+          <div class="panel-header">
+            <h2 id="pagesHeading">Pages</h2>
+            <div class="header-actions">
+              <button id="removeBlanksBtn" class="btn btn-ghost btn-tiny hidden" type="button">Remove blanks</button>
+              <button id="reversePagesBtn" class="btn btn-ghost btn-tiny hidden" type="button" title="Reverse page order">Reverse</button>
+              <button id="clearPagesBtn" class="btn btn-danger btn-tiny hidden" type="button">Clear all</button>
+            </div>
+          </div>
+          <div id="pageStrip" class="page-strip"></div>
+        </section>
+
+        <section class="panel export-panel">
+          <div class="panel-header">
+            <h2>Export</h2>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="field">
+              <label>Format</label>
+              <div class="segmented full-width" id="exportFormatSegment">
+                <button class="seg-btn active" data-format="pdf" type="button">PDF</button>
+                <button class="seg-btn" data-format="jpeg" type="button">JPEG</button>
+                <button class="seg-btn" data-format="png" type="button">PNG</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="exportQualitySelect">Quality</label>
+              <select id="exportQualitySelect" class="input">
+                <option value="compact">Compact (150 DPI)</option>
+                <option value="balanced" selected>Balanced (220 DPI)</option>
+                <option value="high">High (300 DPI)</option>
+                <option value="maximum">Maximum (original DPI)</option>
+              </select>
+            </div>
+
+            <label id="ocrCheckRow" class="checkbox-row">
+              <input id="searchableOcrCheck" type="checkbox" checked /> Searchable text (OCR)
+            </label>
+
+            <div id="saveFolderSummary" class="folder-summary" title="Default save folder"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+    <div id="settingsModal" class="modal-backdrop hidden">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="panel-header">
+          <h2 id="settingsTitle">Settings</h2>
+          <button id="closeSettingsBtn" class="btn btn-ghost btn-tiny" type="button">Close</button>
+        </div>
+        <div class="panel-body form-stack">
+          <div class="field">
+            <label for="scannerHostInput">Scanner IP or hostname</label>
+            <div class="inline-row">
+              <input id="scannerHostInput" class="input" type="text" placeholder="192.168.1.118" />
+              <button id="testScannerBtn" class="btn btn-secondary btn-small" type="button">Test</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="saveFolderInput">Default save folder</label>
+            <div class="inline-row">
+              <input id="saveFolderInput" class="input" type="text" readonly />
+              <button id="pickFolderBtn" class="btn btn-secondary btn-small" type="button">Choose</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="filenameTemplateInput">Filename template</label>
+            <input id="filenameTemplateInput" class="input" type="text" placeholder="{date}_{title}" />
+            <div class="hint-line">Tokens: {date}, {time}, {preset}, {title}</div>
+          </div>
+
+          <div class="modal-footer">
+            <div class="spacer"></div>
+            <button id="cancelSettingsBtn" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="presetModal" class="modal-backdrop hidden">
+      <div class="modal-card modal-narrow" role="dialog" aria-modal="true" aria-labelledby="presetModalTitle">
+        <div class="panel-header">
+          <h2 id="presetModalTitle">Save preset</h2>
+          <button id="closePresetModalBtn" class="btn btn-ghost btn-tiny" type="button">Close</button>
+        </div>
+        <div class="panel-body form-stack">
+          <div class="field">
+            <label for="presetNameInput">Preset name</label>
+            <input id="presetNameInput" class="input" type="text" placeholder="Tax receipts" />
+          </div>
+          <div class="modal-footer">
+            <div class="spacer"></div>
+            <button id="cancelPresetModalBtn" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="confirmPresetModalBtn" class="btn btn-primary" type="button">Save preset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="confirmModal" class="modal-backdrop hidden">
+      <div class="modal-card modal-narrow" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="panel-header">
+          <h2 id="confirmModalTitle">Confirm</h2>
+          <button id="closeConfirmModalBtn" class="btn btn-ghost btn-tiny" type="button">Close</button>
+        </div>
+        <div class="panel-body form-stack">
+          <p id="confirmModalMessage" class="hint-line"></p>
+          <div class="modal-footer">
+            <div class="spacer"></div>
+            <button id="cancelConfirmModalBtn" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="okConfirmModalBtn" class="btn btn-danger" type="button">Confirm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

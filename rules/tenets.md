@@ -5,7 +5,7 @@ How Platen is built and how knowledge is recorded.
 ## Direct hardware protocol first
 - Talk to the HP ENVY 7640 (and other eSCL scanners) over local HTTP using standard eSCL (`/eSCL/ScannerCapabilities`, `/eSCL/ScannerStatus`, `/eSCL/ScanJobs`) and HP EWS (`/DevMgmt/ConsumableConfigDyn.xml`, `/DevMgmt/ProductStatusDyn.xml`).
 - Do not depend on HP Smart, HP accounts, cloud APIs or Windows WSD scan drivers. Windows WIA is used read-only at most as one fallback source for discovering the printer's presentation URL (`http://<ip>`).
-- Request clean JPEG output from the scanner and perform all cropping, deskewing, background whitening, thresholding and PDF compression locally and non-destructively. Never double-compress grayscale scans into bloated RGB JPEGs.
+- Request clean JPEG output from the scanner and perform all cropping, deskewing, background whitening, thresholding and PDF compression locally and non-destructively. Never double-compress greyscale scans into bloated RGB JPEGs.
 
 ## Non-destructive editing and data safety
 - Every scanned or imported page stores its untouched source image plus a serialisable `PageEditState`.

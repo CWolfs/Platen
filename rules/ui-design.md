@@ -29,7 +29,7 @@ Visual design rules for Platen's desktop window. This is the visual companion to
 
 All action buttons share `6px` radius and matching heights per size tier:
 
-- **Primary**: filled `--accent-fill`, `--accent` border, white semibold text. At most one per bar, modal or panel (`Scan` in the scan rail, `Save PDF` in the export footer).
+- **Primary**: filled `--accent-fill`, `--accent` border, `--on-accent` semibold text. At most one per bar, modal or panel (`Scan` in the scan rail, `Save PDF` in the top bar).
 - **Secondary**: `--raised` fill, `1px` `--line` border, `--text`. Standard bordered actions (`Preview`, `Save as`, `Import`, `Apply to all`).
 - **Ghost**: transparent at rest, `--hover` fill with `1px` `--line` border on hover. Quiet toolbar and icon-bar actions (`Rotate left`, `Crop`, `Night / Day`, `Settings`).
 - **Danger**: `--red` text and subtle `--red-border`, stronger tint on hover. Destructive actions (`Delete page`, `Clear all`, `Delete preset`).
@@ -41,7 +41,7 @@ All action buttons share `6px` radius and matching heights per size tier:
   - Top bar (`48px` height): Platen wordmark, live scanner status pill with ink level bars and Reset/Reconnect trigger, quick filename input, `Save PDF` primary button, `Save as`, theme toggle (`Night | Day`), Settings button.
   - Left panel (`284px`): segmented `Scan | Cleanup` switch, visible panels with `--surface` headers and `--raised` bodies.
   - Centre canvas (`1fr`): neutral matte `--canvas` desk surface showing the active page with crisp paper shadow, interactive visual crop box overlay, hold-to-compare original button, and a compact floating bottom action bar (zoom, rotate, crop, deskew, copy text, delete).
-  - Right panel (`228px`): vertical drag-to-reorder page thumbnail rail (`Pages`) with page numbers, source tags (`ADF`, `Bed`, `File`), reverse-order action (for manual duplex), `+ Scan page` tile, and docked Export footer (format, Searchable OCR toggle, quality, estimated size).
+  - Right panel (`236px`): vertical drag-to-reorder page thumbnail rail (`Pages`) with page numbers, source tags (`Feeder`, `Flatbed`, `File`), reverse-order action (for manual duplex), `+ Scan page` tile, and docked Export panel (format, quality, Searchable text toggle, save folder summary).
 - **Spacing**: `8px` between sibling controls, `4px` inside tightly coupled pairs, `12px` panel body padding, `10px` gap between panels.
 
 ## Verification before landing

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Platen.Core/Platen.Core.csproj" />
+    <Project Path="src/Platen.App/Platen.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Platen.Tests/Platen.Tests.csproj" />
+  </Folder>
+</Solution>

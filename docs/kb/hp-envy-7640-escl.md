@@ -44,7 +44,7 @@ Verified against the local HP ENVY 7640 series network device (`HP1F1DF2`).
 
 ### Observed firmware quirks `[SRC]`
 - `<pwg:MakeAndModel>` in `/eSCL/ScannerCapabilities` reports `psc1600` and `<pwg:SerialNumber>` reports `8` (placeholder firmware values). Use WIA/EWS or hostname for display names rather than those two eSCL fields.
-- Orphaned jobs left in `Processing` (`JobScanning`) remain listed in `/eSCL/ScannerStatus` with climbing `<scan:Age>` and can cause subsequent `/eSCL/ScannerStatus` requests to time out until cleared or aborted by the device.
+- Orphaned jobs left in `Processing` (`JobScanning`) remain listed in `/eSCL/ScannerStatus` with climbing `<scan:Age>`. During the 2026-12-27 probe a subsequent `/eSCL/ScannerStatus` request timed out at 5 seconds while `/DevMgmt/ConsumableConfigDyn.xml` still returned `200 OK` (whether the stuck job caused the timeout is inferred, not proven).
 
 ## HP EWS / LEDM endpoints (`http://<host>/DevMgmt/...`) `[SRC]`
 - `GET /DevMgmt/ProductStatusDyn.xml`: returns live printer status XML (`200 OK`).

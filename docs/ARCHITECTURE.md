@@ -35,8 +35,8 @@ D:\dev\platen\
   - Requests clean `image/jpeg` at hardware resolution (75 to 1200 DPI on flatbed, 75 to 600 DPI on ADF).
   - Supports `Auto` input source: checks `/eSCL/ScannerStatus` and chooses `Feeder` when `AdfState == ScannerAdfLoaded`, otherwise `Platen`.
   - Runs a streaming multi-page ADF loop (`GET <JobUri>/NextDocument` until `404 Not Found`), emitting each page into the session as soon as it arrives.
-  - Wraps every job in `try / finally` to send `DELETE <JobUri>` on cancellation or error.
-  - Detects and clears orphaned jobs stuck in `Processing` or `Pending` before starting a new scan, or on demand via `Clear stuck jobs`.
+  - Wraps every job in `try / finally` to send `DELETE <JobUri>` after completion, cancellation or error.
+  - Surfaces active device jobs as busy and requires explicit user confirmation (`Clear job`) before cancelling an existing job on the scanner.
   - Retries cleanly when the ENVY 7640 wakes from Wi-Fi power-saving mode.
 - **EWS telemetry (`HpEwsClient`)**: reads `/DevMgmt/ConsumableConfigDyn.xml` for Black (K) and Tri-colour (CMY) ink percentages and `/DevMgmt/ProductStatusDyn.xml` for printer alerts.
 
@@ -46,15 +46,17 @@ D:\dev\platen\
 - Supports reordering, rotating, duplicating, reversing page order (for manual duplex workflows), deleting, applying one page's cleanup settings to all pages, and importing existing JPG/PNG/BMP files alongside scanned pages.
 
 ### 3. Non-destructive image cleanup (`Platen.Core/Imaging/`)
-Operates on 24bpp/32bpp `LockBits` pixel buffers in C# without external native libraries:
+Uses MIT-licensed `SkiaSharp` (`SKBitmap` BGRA8888 / Gray8 and `libjpeg-turbo`) with direct pixel buffers:
 - **Auto-crop (`AutoCropDetector`)**: detects dark scanner lid edges or paper boundaries on a downsampled pass and produces a normalised crop rectangle the user can adjust interactively.
 - **Auto-deskew (`DeskewEstimator`)**: computes horizontal projection-profile variance across `-10.0°` to `+10.0°` (coarse then fine `0.25°` steps) to straighten crooked flatbed or feeder scans.
+- **Multi-item and spread split (`MultiItemSplitter`)**: connected-component foreground detection separates multiple receipts or photos placed on one flatbed scan, plus a two-page book spread split.
+- **Blank-page detection (`BlankPageDetector`)**: margin-safe luminance variance and ink-ratio check flags blank feeder sheets for one-click removal.
 - **Cleanup profiles (`DocumentCleanupProcessor`)**:
-  - `Original`: raw scan, optional rotation/crop/deskew only.
-  - `MagicDocument`: estimates the smooth local paper background via separable box blur and divides out uneven shadows and grey cast while preserving coloured ink, stamps and highlighters.
-  - `CrispGreyscale`: background whitening combined with luminance contrast stretch for compact greyscale documents.
-  - `HighContrastBw`: local adaptive thresholding for receipts and high-contrast text.
-  - `PhotoVivid`: gentle auto-levels, subtle unsharp mask and natural saturation for photographs.
+  - `Original`: raw scan, optional rotation, deskew and crop only.
+  - `MagicDocument`: estimates the smooth local paper background via separable morphological dilation (rolling-ball envelope) and Gaussian smoothing (`MorphologicalBackground`), dividing out uneven shadows and grey cast without dark halos while preserving coloured ink and stamps.
+  - `CrispGreyscale`: morphological background whitening combined with luminance contrast stretch for compact greyscale documents.
+  - `HighContrastBw`: exact 2D integral-image Sauvola adaptive thresholding (`SauvolaBinariser`) with a soft anti-aliased edge ramp for receipts and faint text.
+  - `PhotoVivid`: gentle contrast, natural saturation and unsharp-mask clarity for photographs.
 - **Adjustments**: rotation (`0`, `90`, `180`, `270`), fine deskew angle, manual crop, brightness, contrast and unsharp-mask sharpness.
 
 ### 4. Built-in offline OCR (`Platen.Core/Ocr/`)
@@ -73,6 +75,6 @@ Operates on 24bpp/32bpp `LockBits` pixel buffers in C# without external native l
 
 ### 6. Desktop host and studio UI (`Platen.App/`)
 - **WinForms + WebView2 host (`MainForm`)**: native `WinExe` with zero console window, per-monitor DPI awareness, custom `Platen.ico`, and DWM dark/light titlebar synchronised with the active Night/Day theme.
-- **Loopback API (`LocalApiServer`)**: binds strictly to `http://127.0.0.1:<ephemeral-port>/` with a per-launch session token header on mutating endpoints. Streams full-resolution and thumbnail PNG/JPEG images directly over HTTP for responsive canvas zoom and crop.
+- **Loopback API (`LocalApiServer`, `ScannerApiRoutes`, `SessionApiRoutes`, `ExportAndSettingsRoutes`)**: binds strictly to `http://127.0.0.1:<ephemeral-port>/` with host/origin verification and a per-launch `X-Platen-Token` required on all `/api/*` requests. The token is delivered exclusively from `MainForm` via `PostWebMessageAsJson` after verified navigation, never from an unauthenticated HTTP endpoint. File open/reveal actions accept opaque export IDs mapped in native code.
 - **Native Windows dialogs**: folder picker, Save As dialog, Open File dialog (import images), Open saved file, Reveal in Explorer (`explorer.exe /select`) and Copy bitmap to Windows clipboard.
 - **Studio UI (`wwwroot/`)**: three-pane Night and Day desktop workspace adhering to [rules/ui-design.md](../rules/ui-design.md) and [rules/writing-style.md](../rules/writing-style.md).
