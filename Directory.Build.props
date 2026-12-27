@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <PlatenRepoRoot>$(MSBuildThisFileDirectory)</PlatenRepoRoot>
+    <Version>0.1.0</Version>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="$(PlatenRepoRoot)CodeMetricsConfig.txt" />
+  </ItemGroup>
+</Project>

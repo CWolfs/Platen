@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.platen-work/
+TestResults/
+*.user
+*.suo
+*.log
+publish/
