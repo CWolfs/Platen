@@ -44,11 +44,14 @@ Verified against the local HP ENVY 7640 series network device (`HP1F1DF2`).
 
 ### Observed firmware quirks `[SRC]`
 - `<pwg:MakeAndModel>` in `/eSCL/ScannerCapabilities` reports `psc1600` and `<pwg:SerialNumber>` reports `8` (placeholder firmware values). Use WIA/EWS or hostname for display names rather than those two eSCL fields.
+- `<scan:Age>` in `/eSCL/ScannerStatus` increments at approximately 60 ticks per second on firmware `NSM2CN2022AR` (measured +140 in 2.362 seconds), not whole seconds. Do not display `<scan:Age>` as seconds.
 - Orphaned jobs left in `Processing` (`JobScanning`) remain listed in `/eSCL/ScannerStatus` with climbing `<scan:Age>`. During the 2026-12-27 probe a subsequent `/eSCL/ScannerStatus` request timed out at 5 seconds while `/DevMgmt/ConsumableConfigDyn.xml` still returned `200 OK` (whether the stuck job caused the timeout is inferred, not proven).
 
-## HP EWS / LEDM endpoints (`http://<host>/DevMgmt/...`) `[SRC]`
+## HP EWS / LEDM endpoints (`http://<host>/DevMgmt/...` and `/IoMgmt/...`) `[SRC]`
 - `GET /DevMgmt/ProductStatusDyn.xml`: returns live printer status XML (`200 OK`).
 - `GET /DevMgmt/ConsumableConfigDyn.xml`: returns `<ConsumableInfo>` entries with `ConsumableLabelCode` (`CMY` at station `0`, `K` at station `1`) and `ConsumablePercentageLevelRemaining`.
+- `GET /DevMgmt/ProductConfigDyn.xml`: returns hardware memory (`64542` KB RAM), sleep settings (`PowerSaveTimeout`) and firmware download metadata.
+- `GET /IoMgmt/Adapters`: returns active network interface (`Eth0`, `Wifi0`, `usb0`), Wi-Fi channel, `SignalStrength` (1–5) and `dBm`.
 - `GET /Scan/Status`: returns HP ScanStatus XML (`200 OK`). `GET /Scan/Capabilities` returns `404 Not Found` on this firmware.
 
 ## Local platform facts `[SRC]`

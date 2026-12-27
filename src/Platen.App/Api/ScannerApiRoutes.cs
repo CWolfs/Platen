@@ -39,6 +39,7 @@ internal sealed class ScannerApiRoutes : IDisposable {
             null,
             null,
             [],
+            null,
             "Connecting to scanner");
     }
 

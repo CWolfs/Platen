@@ -113,7 +113,7 @@ public sealed class EsclXmlCodecTests {
         Assert.True(status.IsAdfLoaded);
         Assert.Single(status.ActiveJobs);
         Assert.Equal("/eSCL/ScanJobs/abc-123", status.ActiveJobs[0].JobUri);
-        Assert.Equal(1920, status.ActiveJobs[0].AgeSeconds);
+        Assert.Equal(1920, status.ActiveJobs[0].RawAge);
     }
 
     [Fact]

@@ -14,6 +14,10 @@
   - Evidence: `.platen-work/evidence/code-review/astra/code-review-answer-2.md`.
   - Fixed: restricted Save As overwrite strictly to exact user-confirmed single-file paths (multi-page JPEG/PNG never overwrites unapproved numbered files), added `FormClosing` unsaved-pages and active-scan confirmation, reconciled `/api/pages` on partial/cancelled scans and imports, required explicit confirmation bound to exact `host` and `jobUri` for manual job cancellation, switched job creation to `HttpCompletionOption.ResponseHeadersRead`, transformed normalised crop rectangles across manual rotation and auto-orient, serialised UI edits with `viewerRequestSeq` guard, updated Quick draft preset to 200 DPI, fixed `.ink-fill` block rendering and CSP-safe DOM width assignment, improved contrast on primary buttons and save folder summary, styled `Clear all` as a confirmed danger action, made Settings Test and Choose folder provisional until Save settings, and made the centre toolbar wrap cleanly on narrow windows.
 
+- **Round 3 (scan-hang investigation, `gpt-6.3-astra`, `high`)**:
+  - Evidence: `.platen-work/evidence/scan-hang/astra/scan-hang-answer-3.md`.
+  - Fixed: replaced full-body buffering with streaming `EsclDocumentReader` (separate first-byte, 15s inactivity, 3s post-EOI grace and overall sheet deadlines, plus live KB progress), added marker-aware `JpegCompletionTracker` (ignores EXIF thumbnail `FF D9`, handles split reads and restart markers), added rotating `ScannerDiagnosticLog` (`%LOCALAPPDATA%\Platen\scanner.log`), added live `/IoMgmt/Adapters` Wi-Fi signal telemetry and weak-signal badge (`<= -80 dBm`), renamed `AgeSeconds` to `RawAge` after confirming ~60 Hz ticks on ENVY 7640, and updated KB/research docs.
+
 ## What is next
 - Live physical scan test with the user (flatbed, ADF multi-page, guided manual duplex, multi-item split, and searchable PDF text selection in Edge/Adobe Reader).
 - Optional future work: Type0/Identity-H subset font embedding with `/ToUnicode` CMap for non-WinAnsi Unicode OCR scripts.

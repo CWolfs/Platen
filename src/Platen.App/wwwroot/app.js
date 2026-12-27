@@ -174,6 +174,15 @@ function renderScannerStatus() {
 
   label.textContent = s.displayName || "HP ENVY 7640";
 
+  const net = s.networkSignal;
+  const weakWifi = Boolean(net && !net.isWired && net.rssiDbm !== 0 && net.rssiDbm <= -80);
+
+  if (net) {
+    el("scannerStatusBtn").title = net.isWired
+      ? `${s.host} · Ethernet (click to refresh)`
+      : `${s.host} · Wi-Fi ${net.rssiDbm} dBm, ch ${net.channel} (click to refresh)`;
+  }
+
   if (hasStuck) {
     adfBadge.textContent = "Scanner busy";
     adfBadge.className = "inline-badge warn";
@@ -181,6 +190,10 @@ function renderScannerStatus() {
   } else if (adfLoaded) {
     adfBadge.textContent = "Feeder loaded";
     adfBadge.className = "inline-badge adf";
+    clearBtn.classList.add("hidden");
+  } else if (weakWifi) {
+    adfBadge.textContent = `Weak Wi-Fi (${net.rssiDbm} dBm)`;
+    adfBadge.className = "inline-badge warn";
     clearBtn.classList.add("hidden");
   } else {
     adfBadge.classList.add("hidden");
@@ -647,7 +660,7 @@ async function triggerScan(isPreview = false, duplexBacks = false) {
     } catch {
       // Ignore transient poll errors during scan.
     }
-  }, 700);
+  }, 350);
 
   const countBefore = state.pages.length;
 
@@ -830,7 +843,7 @@ function wireEvents() {
 
     openConfirm(
       "Cancel scanner job?",
-      `Cancel the active job on ${state.scanner.displayName || host} (running ${job.ageSeconds}s)?`,
+      `Cancel the active job on ${state.scanner.displayName || host}?`,
       "Cancel job",
       async () => {
         try {

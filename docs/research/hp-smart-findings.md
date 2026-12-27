@@ -10,7 +10,8 @@ Investigation of the installed HP Smart / myHP app (`AD2F1837.myHP` version `64.
 - `LocalState\xfiles.log` recorded an unhandled `System.NullReferenceException` inside `HP.Jarvis.DataCollection.Queue.QueueManager.ExecuteNextAction()`, caught by `HP.HPX.App.HookCrashHandlers`.
 
 ### 2. Orphaned eSCL jobs and timeouts `[SRC]`
-- Initial `GET http://192.168.1.118/eSCL/ScannerStatus` returned `<pwg:State>Processing</pwg:State>` with job `/eSCL/ScanJobs/24c54099-eb92-1f2b-9cbe-3c52821f1df2` stuck at `<scan:Age>1920</scan:Age>` (32 minutes) in `JobScanning` with `ImagesCompleted = 0`, `ImagesToTransfer = 1`.
+- Initial `GET http://192.168.1.118/eSCL/ScannerStatus` returned `<pwg:State>Processing</pwg:State>` with job `/eSCL/ScanJobs/24c54099-eb92-1f2b-9cbe-3c52821f1df2` at `<scan:Age>1920</scan:Age>` (later measured to be ~60 Hz device ticks rather than seconds, so roughly 32 seconds) in `JobScanning` with `ImagesCompleted = 0`, `ImagesToTransfer = 1`.
+- Live `/IoMgmt/Adapters` inspection later on 2026-12-27 showed `Wifi0` at `SignalStrength = 1`, `dBm = -87` on 2.4 GHz channel 5, matching the observed `ImageTransferError` stalls over Wi-Fi.
 - Minutes later, `GET /eSCL/ScannerStatus` timed out at 5 seconds while `/DevMgmt/ConsumableConfigDyn.xml` responded immediately.
 - A subsequent check showed `<pwg:State>Idle</pwg:State>` with recent jobs marked `Aborted` (`JobCanceledAtDevice`, `ImageTransferError`), confirming interrupted HTTP image transfers on the device.
 - Implication for Platen `[INF]`: always wrap eSCL scan sessions in `try / finally` with `DELETE <JobUri>`, inspect `/eSCL/ScannerStatus` before creating a new job, clear stale `Processing` jobs, and use generous read timeouts with retry on wake.

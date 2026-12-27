@@ -95,6 +95,43 @@ public static class EsclXmlCodec {
             .ToList();
     }
 
+    public static NetworkSignalInfo? ParseNetworkAdapters(string xml) {
+        var doc = XDocument.Parse(xml);
+
+        foreach (var adapter in doc.Descendants().Where(e => e.Name.LocalName == "Adapter")) {
+            var config = adapter.Elements().FirstOrDefault(e => e.Name.LocalName == "HardwareConfig");
+            if (config is null) {
+                continue;
+            }
+
+            var isCurrent = string.Equals(
+                config.Elements().FirstOrDefault(e => e.Name.LocalName == "IsCurrentRequestInterface")?.Value.Trim(),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+
+            if (!isCurrent) {
+                continue;
+            }
+
+            var portType = config.Elements().FirstOrDefault(e => e.Name.LocalName == "DeviceConnectivityPortType")?.Value.Trim() ?? string.Empty;
+            if (portType.Contains("ethernet", StringComparison.OrdinalIgnoreCase)) {
+                return new NetworkSignalInfo(IsWired: true, SignalStrength: 5, RssiDbm: 0, Channel: 0);
+            }
+
+            var wifiNet = config.Elements().FirstOrDefault(e => e.Name.LocalName == "WifiNetwork");
+            var signalInfo = wifiNet?.Elements().FirstOrDefault(e => e.Name.LocalName == "SignalInfo");
+            var strength = ParseInt(signalInfo?.Elements().FirstOrDefault(e => e.Name.LocalName == "SignalStrength")?.Value, 0);
+            var dbm = ParseInt(signalInfo?.Elements().FirstOrDefault(e => e.Name.LocalName == "dBm")?.Value, 0);
+            var channel = ParseInt(wifiNet?.Elements().FirstOrDefault(e => e.Name.LocalName == "Channel")?.Value, 0);
+
+            if (dbm != 0 || strength > 0) {
+                return new NetworkSignalInfo(IsWired: false, SignalStrength: strength, RssiDbm: dbm, Channel: channel);
+            }
+        }
+
+        return null;
+    }
+
     public static string BuildScanSettingsXml(
         ScanRequest request,
         bool useFeeder,

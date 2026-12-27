@@ -53,11 +53,17 @@ public sealed record ScannerCapabilities(
 public sealed record ScanJobInfo(
     string JobUri,
     string JobUuid,
-    int AgeSeconds,
+    int RawAge,
     int ImagesCompleted,
     int ImagesToTransfer,
     string JobState,
     IReadOnlyList<string> Reasons);
+
+public sealed record NetworkSignalInfo(
+    bool IsWired,
+    int SignalStrength,
+    int RssiDbm,
+    int Channel);
 
 public sealed record ScannerStatus(
     string State,
@@ -87,6 +93,7 @@ public sealed record ScannerSnapshot(
     ScannerStatus? Status,
     ScannerCapabilities? Capabilities,
     IReadOnlyList<InkLevel> InkLevels,
+    NetworkSignalInfo? NetworkSignal,
     string? ErrorMessage);
 
 public sealed record ScanRequest(

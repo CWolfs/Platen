@@ -1,16 +1,16 @@
 using System.Net;
 using System.Text;
-using SkiaSharp;
 
 namespace Platen.Core.Scanner;
 
 public sealed class EsclScannerClient : IDisposable {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan ScanCreateTimeout = TimeSpan.FromSeconds(25);
-    private static readonly TimeSpan SheetReadTimeout = TimeSpan.FromMinutes(4);
 
     private readonly HttpClient httpClient;
     private readonly ScannerDiscovery discovery;
+    private readonly ScannerDiagnosticLog diagnosticLog;
+    private readonly EsclDocumentReader documentReader;
 
     private string activeHost = string.Empty;
     private string displayName = "HP ENVY 7640";
@@ -18,7 +18,7 @@ public sealed class EsclScannerClient : IDisposable {
     private string firmwareVersion = string.Empty;
     private ScannerCapabilities? cachedCapabilities;
 
-    public EsclScannerClient(HttpMessageHandler? handler = null) {
+    public EsclScannerClient(HttpMessageHandler? handler = null, ScannerDiagnosticLog? diagnosticLog = null) {
         var resolvedHandler = handler ?? new SocketsHttpHandler {
             AllowAutoRedirect = false,
             PooledConnectionLifetime = TimeSpan.FromSeconds(30),
@@ -32,6 +32,8 @@ public sealed class EsclScannerClient : IDisposable {
         };
 
         discovery = new ScannerDiscovery();
+        this.diagnosticLog = diagnosticLog ?? new ScannerDiagnosticLog();
+        documentReader = new EsclDocumentReader(httpClient, this.diagnosticLog);
     }
 
     public string ActiveHost => activeHost;
@@ -105,7 +107,6 @@ public sealed class EsclScannerClient : IDisposable {
         }
 
         var useFeeder = ResolveScanSource(request, status);
-
         var capabilities = cachedCapabilities ?? await FetchCapabilitiesAsync(jobHost, cancellationToken).ConfigureAwait(false);
         cachedCapabilities = capabilities;
 
@@ -115,6 +116,8 @@ public sealed class EsclScannerClient : IDisposable {
 
         onProgress?.Invoke(useFeeder ? "Starting feeder scan" : "Starting flatbed scan");
         var validatedJobUri = await CreateScanJobAsync(jobHost, xml, cancellationToken).ConfigureAwait(false);
+        diagnosticLog.Write("Scan", $"Created job {validatedJobUri} ({sourceLabel}, {effectiveDpi} DPI, {request.ColourMode})");
+
         var sheets = new List<ScannedSheet>();
 
         try {
@@ -122,16 +125,19 @@ public sealed class EsclScannerClient : IDisposable {
 
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
-                onProgress?.Invoke(useFeeder ? $"Scanning sheet {sheetIndex + 1}" : "Scanning page");
+                var nextNumber = sheetIndex + 1;
+                onProgress?.Invoke(useFeeder ? $"Scanning sheet {nextNumber}" : "Scanning page");
 
-                var sheetBytes = await FetchNextDocumentAsync(validatedJobUri, cancellationToken).ConfigureAwait(false);
+                var nextDocUri = BuildNextDocumentUri(validatedJobUri);
+                var sheetBytes = await documentReader
+                    .FetchNextDocumentAsync(nextDocUri, effectiveDpi, nextNumber, useFeeder, onProgress, cancellationToken)
+                    .ConfigureAwait(false);
 
                 if (sheetBytes is null) {
                     break;
                 }
 
-                ValidateDecodedImage(sheetBytes);
-
+                onProgress?.Invoke(useFeeder ? $"Processing sheet {nextNumber}" : "Processing page");
                 sheetIndex++;
                 var sheet = new ScannedSheet(sheetBytes, "image/jpeg", effectiveDpi, sourceLabel, sheetIndex);
                 sheets.Add(sheet);
@@ -187,6 +193,7 @@ public sealed class EsclScannerClient : IDisposable {
             }
 
             var inkLevels = await TryFetchInkLevelsAsync(candidate.Host, cancellationToken).ConfigureAwait(false);
+            var networkSignal = await TryFetchNetworkSignalAsync(candidate.Host, cancellationToken).ConfigureAwait(false);
 
             activeHost = candidate.Host;
             displayName = candidate.DisplayName;
@@ -202,6 +209,7 @@ public sealed class EsclScannerClient : IDisposable {
                 status,
                 cachedCapabilities,
                 inkLevels,
+                networkSignal,
                 null);
         } catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException) {
             if (cancellationToken.IsCancellationRequested) {
@@ -273,6 +281,26 @@ public sealed class EsclScannerClient : IDisposable {
         }
     }
 
+    private async Task<NetworkSignalInfo?> TryFetchNetworkSignalAsync(string host, CancellationToken cancellationToken) {
+        try {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(ProbeTimeout);
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(host, "/IoMgmt/Adapters"));
+            request.Headers.ConnectionClose = true;
+
+            using var response = await httpClient.SendAsync(request, cts.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) {
+                return null;
+            }
+
+            var xml = await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+            return EsclXmlCodec.ParseNetworkAdapters(xml);
+        } catch {
+            return null;
+        }
+    }
+
     private async Task<Uri> CreateScanJobAsync(string host, string scanSettingsXml, CancellationToken cancellationToken) {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(ScanCreateTimeout);
@@ -304,46 +332,6 @@ public sealed class EsclScannerClient : IDisposable {
         return jobUri;
     }
 
-    private async Task<byte[]?> FetchNextDocumentAsync(Uri validatedJobUri, CancellationToken cancellationToken) {
-        var nextDocUri = BuildNextDocumentUri(validatedJobUri);
-
-        for (var retry = 0; retry < 15; retry++) {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(SheetReadTimeout);
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, nextDocUri);
-            request.Headers.ConnectionClose = true;
-
-            using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
-
-            if (response.StatusCode == HttpStatusCode.NotFound) {
-                return null;
-            }
-
-            if (response.StatusCode == HttpStatusCode.Gone) {
-                throw new InvalidOperationException("Scan job ended on the scanner before transfer completed.");
-            }
-
-            if (response.StatusCode == HttpStatusCode.ServiceUnavailable) {
-                var delayMs = ComputeRetryAfterDelayMs(response.Headers.RetryAfter);
-                await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-
-            response.EnsureSuccessStatusCode();
-            var expectedLength = response.Content.Headers.ContentLength;
-            var bytes = await response.Content.ReadAsByteArrayAsync(cts.Token).ConfigureAwait(false);
-
-            if (expectedLength.HasValue && bytes.LongLength != expectedLength.Value) {
-                throw new InvalidOperationException("Scanner image transfer was truncated before completion.");
-            }
-
-            return bytes;
-        }
-
-        throw new TimeoutException("Scanner stayed busy while transferring the next page.");
-    }
-
     private async Task<bool> TryDeleteJobAsync(Uri validatedJobUri, CancellationToken cancellationToken) {
         try {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -353,45 +341,12 @@ public sealed class EsclScannerClient : IDisposable {
             request.Headers.ConnectionClose = true;
 
             using var response = await httpClient.SendAsync(request, cts.Token).ConfigureAwait(false);
+            diagnosticLog.Write("Scan", $"DELETE {validatedJobUri} -> HTTP {(int)response.StatusCode}");
             return response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound;
-        } catch {
+        } catch (Exception ex) {
+            diagnosticLog.Write("Scan", $"DELETE {validatedJobUri} failed: {ex.Message}");
             return false;
         }
-    }
-
-    private static void ValidateDecodedImage(byte[] bytes) {
-        if (bytes.Length < 64) {
-            throw new InvalidOperationException("Scanner returned an incomplete image.");
-        }
-
-        using var data = SKData.CreateCopy(bytes);
-        using var codec = SKCodec.Create(data)
-            ?? throw new InvalidOperationException("Scanner returned unreadable image data.");
-
-        var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-        if (info.Width <= 0 || info.Height <= 0) {
-            throw new InvalidOperationException("Scanner returned an image with invalid dimensions.");
-        }
-
-        using var bitmap = new SKBitmap(info);
-        var result = codec.GetPixels(info, bitmap.GetPixels());
-
-        if (result != SKCodecResult.Success) {
-            throw new InvalidOperationException($"Scanner image transfer was truncated ({result}).");
-        }
-    }
-
-    private static int ComputeRetryAfterDelayMs(System.Net.Http.Headers.RetryConditionHeaderValue? retryAfter) {
-        if (retryAfter?.Delta is TimeSpan delta) {
-            return (int)Math.Clamp(delta.TotalMilliseconds, 500, 10000);
-        }
-
-        if (retryAfter?.Date is DateTimeOffset targetDate) {
-            var remaining = targetDate - DateTimeOffset.UtcNow;
-            return (int)Math.Clamp(remaining.TotalMilliseconds, 500, 10000);
-        }
-
-        return 1200;
     }
 
     private ScannerSnapshot BuildOfflineSnapshot(string host, string message) {
@@ -404,6 +359,7 @@ public sealed class EsclScannerClient : IDisposable {
             null,
             cachedCapabilities,
             [],
+            null,
             message);
     }
 
