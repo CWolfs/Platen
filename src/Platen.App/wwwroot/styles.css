@@ -736,7 +736,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 24px 68px;
+  padding: 18px 24px 76px;
 }
 
 .sheet-wrapper {
@@ -786,6 +786,7 @@ html, body {
   bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
   max-width: calc(100% - 16px);
   display: flex;
   flex-wrap: wrap;
