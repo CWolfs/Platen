@@ -51,7 +51,7 @@ Some of these patterns come from [unslop-ui](https://github.com/felipebasurto/un
 Text in the desktop window (labels, buttons, tooltips, empty states, status lines, errors) says what is true and what to do, in as few words as it takes. A scanner app is a tool, not a document: users scan it, they don't read it.
 - **Words, not sentences**, for labels, buttons, headings and column names. Drop articles (*a*, *an*, *the*, *this*) in short commands and labels ("Delete page", "Clear stuck job", not "Delete this page").
 - **Front-load the keyword** in narrow panels and lists so truncation keeps the word that matters.
-- **One sentence at most for text always on screen** (a hint, an empty state, a description, a status line). A problem or error may take two short ones: what is wrong, then the fix ("Scanner did not respond at 192.168.1.118. Check power and Wi-Fi, then try Reconnect.").
+- **One sentence at most for text always on screen** (a hint, an empty state, a description, a status line). A problem or error may take two short ones: what is wrong, then the fix ("Scanner did not respond at 192.168.1.50. Check power and Wi-Fi, then try Reconnect.").
 - **More detail goes behind a reveal, on demand**: a tooltip or an expandable section. Even there keep it to a few sentences.
 - **Show, don't describe**: a value, a count, a preview or a status icon beats a sentence about it.
 - **Say it once**: no secondary labels or descriptions the layout already gives, and no tooltip that repeats its control's name.
@@ -70,7 +70,7 @@ Cut these:
 | **Subtitle reflex** | A second line under a heading, tab or preset card ("Document PDF" / "Best for everyday multi-page documents") | Delete it. Keep a second line only for concrete facts the title does not give (`300 DPI · Greyscale · Magic`). |
 | **Eyebrow labels and fake numbers** | Uppercase category tags over ordinary headings, or `01 / 02` on unordered preset cards | Cut. Number only real page order. |
 | **Internal plumbing** | "Stored in `%APPDATA%\Platen\settings.json`", "Sends HTTP POST to `/eSCL/ScanJobs`" | Cut. Users act on the result, not the plumbing. |
-| **Raw URIs and IDs** | "Cleared `/eSCL/ScanJobs/24c54099-...`" | Use plain words ("Cleared stuck scan job."). Put URIs in logs only. |
+| **Raw URIs and IDs** | "Cleared `/eSCL/ScanJobs/00000000-...`" | Use plain words ("Cleared stuck scan job."). Put URIs in logs only. |
 | **Empty filler and shortcuts** | "Esc to cancel" beside Cancel, "No pages yet", "No edits applied" | Cut. Show a note only when there is a real change or problem. |
 | **Saying it three times** | Label, placeholder and tooltip all saying "Filename" | One cue: the label. A placeholder may show a format (`2026-12-27_Scan`). |
 | **Badges and dots from nothing** | A "READY" or "PRO" pill that always shows | Show badges only from real hardware or document state (e.g. `Feeder loaded`, `Stuck job`). |

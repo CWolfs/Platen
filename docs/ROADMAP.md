@@ -1,13 +1,13 @@
 # Platen: roadmap
 
 ## Milestone 1: Foundation and protocol verification
-- [x] Probe live HP ENVY 7640 eSCL 2.5 capabilities, status and EWS ink endpoints (`192.168.1.118`)
+- [x] Probe live HP ENVY 7640 eSCL 2.5 capabilities, status and EWS ink endpoints
 - [x] Diagnose installed HP Smart / myHP failure modes (`docs/research/hp-smart-findings.md`)
-- [x] Establish repository at `D:\dev\platen` with `AGENTS.md`, `rules/`, `docs/kb/` and `docs/research/`
+- [x] Establish repository with `AGENTS.md`, `rules/`, `docs/kb/` and `docs/research/`
 - [x] Complete Codex Astra architecture review (round 1)
 
 ## Milestone 2: Core engine (`Platen.Core` and `Platen.Tests`)
-- [x] Scanner discovery (saved host, hostname/mDNS `HP1F1DF2`, WIA presentation URL fallback)
+- [x] Scanner discovery (saved host, Windows WIA presentation URL auto-discovery, manual IP/hostname)
 - [x] eSCL 2.5 client: capabilities, live status, confirmed job cancellation, flatbed scan, streaming ADF loop, preview scan
 - [x] HP EWS client: Black (K) and Tri-colour (CMY) ink telemetry
 - [x] Non-destructive session store (immutable raw scans + per-page `PageEditState` + unsaved tracking)
@@ -25,7 +25,7 @@
 
 ## Milestone 4: Review, verification and installation
 - [x] Codex Astra round 2 code and Night/Day UI review and fixes
-- [x] Full `dotnet test -c Release` green (20/20 tests)
-- [x] Live read-only hardware check against HP ENVY 7640 (`192.168.1.118`)
+- [x] Full `dotnet test -c Release` green (24/24 tests)
+- [x] Live read-only hardware check against HP ENVY 7640
 - [x] Night and Day screenshot capture and visual review
-- [x] Release build (`D:\dev\platen\publish\Platen.exe`), custom `Platen.ico` and Desktop + Start Menu shortcuts
+- [x] Release build (`publish/Platen.exe`), custom `Platen.ico` and Desktop + Start Menu shortcuts

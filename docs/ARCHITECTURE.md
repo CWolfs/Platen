@@ -5,7 +5,7 @@ Platen is a standalone Windows desktop scanning application targeting `.NET 10` 
 ## Solution layout
 
 ```
-D:\dev\platen\
+platen\
   Platen.slnx
   src\
     Platen.Core\          Domain engine (UI-free, testable)
@@ -30,7 +30,7 @@ D:\dev\platen\
 ## Subsystems
 
 ### 1. Scanner discovery and eSCL engine (`Platen.Core/Scanner/`)
-- **Discovery (`ScannerDiscovery`)**: locates the scanner without relying on Windows WSD scan drivers. Checks the configured IP/hostname first, then resolves `HP1F1DF2` and `HP1F1DF2.local` over DNS/mDNS, then inspects Windows WIA read-only for `Presentation URL` (`http://<ip>`), and supports manual host entry.
+- **Discovery (`ScannerDiscovery`)**: locates the scanner without relying on Windows WSD scan drivers. Checks any user-configured IP/hostname first, discovers network scanners via Windows WIA read-only `Presentation URL` (`http://<ip>`), and supports manual host entry in Settings.
 - **eSCL protocol (`EsclScannerClient`)**: speaks HTTP eSCL 2.5 directly to `/eSCL/ScannerCapabilities`, `/eSCL/ScannerStatus` and `/eSCL/ScanJobs`.
   - Requests clean `image/jpeg` at hardware resolution (75 to 1200 DPI on flatbed, 75 to 600 DPI on ADF).
   - Supports `Auto` input source: checks `/eSCL/ScannerStatus` and chooses `Feeder` when `AdfState == ScannerAdfLoaded`, otherwise `Platen`.

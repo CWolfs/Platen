@@ -17,7 +17,7 @@ public sealed record AppSettings(
             : Path.Combine(docs, "Scans");
 
         return new AppSettings(
-            ScannerHost: "192.168.1.118",
+            ScannerHost: string.Empty,
             DefaultSaveFolder: scansFolder,
             FilenameTemplate: "{date}_{title}",
             ActivePresetId: "smart-document",

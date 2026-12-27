@@ -144,15 +144,15 @@ public sealed class EsclXmlCodecTests {
 
     [Fact]
     public void JobUriValidationAcceptsSameDevicePathsAndRejectsHijacks() {
-        Assert.True(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.118", "/eSCL/ScanJobs/job-1", out var u1));
-        Assert.Equal("http://192.168.1.118/eSCL/ScanJobs/job-1", u1.ToString());
-        Assert.Equal("http://192.168.1.118/eSCL/ScanJobs/job-1/NextDocument", EsclScannerClient.BuildNextDocumentUri(u1).ToString());
+        Assert.True(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.50", "/eSCL/ScanJobs/job-1", out var u1));
+        Assert.Equal("http://192.168.1.50/eSCL/ScanJobs/job-1", u1.ToString());
+        Assert.Equal("http://192.168.1.50/eSCL/ScanJobs/job-1/NextDocument", EsclScannerClient.BuildNextDocumentUri(u1).ToString());
 
-        Assert.True(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.118", "ScanJobs/job-2", out var u2));
-        Assert.Equal("http://192.168.1.118/eSCL/ScanJobs/job-2", u2.ToString());
+        Assert.True(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.50", "ScanJobs/job-2", out var u2));
+        Assert.Equal("http://192.168.1.50/eSCL/ScanJobs/job-2", u2.ToString());
 
-        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.118", "//evil.example/eSCL/ScanJobs/job-3", out _));
-        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.118", "http://10.0.0.5/eSCL/ScanJobs/job-4", out _));
-        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.118", "/eSCL/ScanJobs/../../etc/passwd", out _));
+        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.50", "//evil.example/eSCL/ScanJobs/job-3", out _));
+        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.50", "http://10.0.0.5/eSCL/ScanJobs/job-4", out _));
+        Assert.False(EsclScannerClient.TryResolveValidatedJobUri("192.168.1.50", "/eSCL/ScanJobs/../../etc/passwd", out _));
     }
 }

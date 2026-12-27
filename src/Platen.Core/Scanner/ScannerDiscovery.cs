@@ -11,8 +11,6 @@ public sealed record DiscoveredScanner(
     string FirmwareVersion);
 
 public sealed class ScannerDiscovery {
-    private const string DefaultHostname = "HP1F1DF2";
-
     public async Task<IReadOnlyList<DiscoveredScanner>> DiscoverCandidatesAsync(
         string? configuredHost,
         CancellationToken cancellationToken) {
@@ -31,18 +29,21 @@ public sealed class ScannerDiscovery {
             }
         }
 
-        AddCandidate(configuredHost, "HP ENVY 7640", "E4W47A", string.Empty);
+        var wiaCandidates = await Task.Run(TryDiscoverFromWia, cancellationToken).ConfigureAwait(false);
+        var wiaMatch = wiaCandidates.FirstOrDefault(c =>
+            !string.IsNullOrWhiteSpace(configuredHost) &&
+            string.Equals(c.Host, NormaliseHost(configuredHost), StringComparison.OrdinalIgnoreCase));
 
-        var wiaCandidate = await Task.Run(TryDiscoverFromWia, cancellationToken).ConfigureAwait(false);
-        if (wiaCandidate is not null) {
-            AddCandidate(wiaCandidate.Host, wiaCandidate.DisplayName, wiaCandidate.ModelNumber, wiaCandidate.FirmwareVersion);
+        if (!string.IsNullOrWhiteSpace(configuredHost)) {
+            AddCandidate(
+                configuredHost,
+                wiaMatch?.DisplayName ?? "Network Scanner",
+                wiaMatch?.ModelNumber ?? string.Empty,
+                wiaMatch?.FirmwareVersion ?? string.Empty);
         }
 
-        foreach (var hostname in new[] { DefaultHostname, DefaultHostname + ".local" }) {
-            var resolved = await TryResolveIpv4Async(hostname, cancellationToken).ConfigureAwait(false);
-            if (resolved is not null) {
-                AddCandidate(resolved, "HP ENVY 7640", "E4W47A", string.Empty);
-            }
+        foreach (var candidate in wiaCandidates) {
+            AddCandidate(candidate.Host, candidate.DisplayName, candidate.ModelNumber, candidate.FirmwareVersion);
         }
 
         return results;
@@ -58,7 +59,7 @@ public sealed class ScannerDiscovery {
         return trimmed.TrimEnd('/');
     }
 
-    private static async Task<string?> TryResolveIpv4Async(string hostname, CancellationToken cancellationToken) {
+    public static async Task<string?> TryResolveIpv4Async(string hostname, CancellationToken cancellationToken) {
         try {
             var addresses = await Dns.GetHostAddressesAsync(hostname, cancellationToken).ConfigureAwait(false);
             var ipv4 = addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
@@ -68,18 +69,19 @@ public sealed class ScannerDiscovery {
         }
     }
 
-    private static DiscoveredScanner? TryDiscoverFromWia() {
+    private static List<DiscoveredScanner> TryDiscoverFromWia() {
+        var found = new List<DiscoveredScanner>();
         object? manager = null;
 
         try {
             var wiaType = Type.GetTypeFromProgID("WIA.DeviceManager");
             if (wiaType is null) {
-                return null;
+                return found;
             }
 
             manager = Activator.CreateInstance(wiaType);
             if (manager is null) {
-                return null;
+                return found;
             }
 
             dynamic dm = manager;
@@ -90,25 +92,25 @@ public sealed class ScannerDiscovery {
                 var candidate = TryReadWiaDevice(info);
 
                 if (candidate is not null) {
-                    return candidate;
+                    found.Add(candidate);
                 }
             }
         } catch {
-            return null;
+            // WIA unavailable or no network scanner registered.
         } finally {
             if (manager is not null && Marshal.IsComObject(manager)) {
                 Marshal.ReleaseComObject(manager);
             }
         }
 
-        return null;
+        return found;
     }
 
     private static DiscoveredScanner? TryReadWiaDevice(dynamic info) {
         try {
             dynamic device = info.Connect();
             var presentationUrl = string.Empty;
-            var modelName = "HP ENVY 7640";
+            var modelName = "Network Scanner";
             var modelNumber = string.Empty;
             var firmware = string.Empty;
 

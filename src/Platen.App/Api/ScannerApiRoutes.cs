@@ -33,8 +33,8 @@ internal sealed class ScannerApiRoutes : IDisposable {
         lastSnapshot = new ScannerSnapshot(
             false,
             host,
-            "HP ENVY 7640",
-            "E4W47A",
+            "Network Scanner",
+            string.Empty,
             string.Empty,
             null,
             null,

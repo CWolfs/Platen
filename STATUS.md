@@ -1,9 +1,9 @@
 # Platen: status
 
 ## Current state
-- Platen v0.1.0 is built, tested, published (`D:\dev\platen\publish\Platen.exe`) and installed with Desktop and Start Menu shortcuts.
-- All 20 unit and regression tests pass in Release mode (`dotnet test Platen.slnx -c Release`).
-- Live read-only verification against the HP ENVY 7640 (`HP1F1DF2`, `192.168.1.118`) confirmed connected status and live Black (50%) and Colour (30%) cartridge ink levels in the published app.
+- Platen v0.1.0 is built, tested, published (`publish/Platen.exe`) and installed with Desktop and Start Menu shortcuts.
+- All 24 unit and regression tests pass in Release mode (`dotnet test Platen.slnx -c Release`).
+- Live read-only verification against a local HP ENVY 7640 confirmed connected status, live ink levels and Wi-Fi signal telemetry in the published app.
 - Night and Day desktop screenshots captured and visually verified.
 
 ## Codex Astra reviews completed

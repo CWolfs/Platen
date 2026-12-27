@@ -1,14 +1,12 @@
 # HP ENVY 7640: eSCL, EWS and platform facts
 
-Verified against the local HP ENVY 7640 series network device (`HP1F1DF2`).
+Verified against a local HP ENVY 7640 series network device.
 
 ## Device identity `[SRC]`
 - Model name: `HP ENVY 7640 series`
 - Model number: `E4W47A`
 - Firmware version: `NSM2CN2022AR`
-- Hostname: `HP1F1DF2` (`HP1F1DF2.local` resolves over local DNS/mDNS)
-- Observed IPv4 address: `192.168.1.118`
-- WIA Presentation URL property (`38919`): `http://192.168.1.118`
+- WIA Presentation URL property (`38919`): `http://<scanner-ip>`
 
 ## eSCL 2.5 endpoints (`http://<host>/eSCL/...`) `[SRC]`
 - `GET /eSCL/ScannerCapabilities`: returns XML (`xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03"`, `xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm"`, `<pwg:Version>2.5</pwg:Version>`).

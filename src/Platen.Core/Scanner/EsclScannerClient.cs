@@ -13,8 +13,8 @@ public sealed class EsclScannerClient : IDisposable {
     private readonly EsclDocumentReader documentReader;
 
     private string activeHost = string.Empty;
-    private string displayName = "HP ENVY 7640";
-    private string modelNumber = "E4W47A";
+    private string displayName = "Network Scanner";
+    private string modelNumber = string.Empty;
     private string firmwareVersion = string.Empty;
     private ScannerCapabilities? cachedCapabilities;
 

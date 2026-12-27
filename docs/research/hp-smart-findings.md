@@ -1,6 +1,6 @@
 # HP Smart / myHP diagnostic findings (2026-12-27)
 
-Investigation of the installed HP Smart / myHP app (`AD2F1837.myHP` version `64.52650.17152.0`) alongside live probes of the HP ENVY 7640 (`192.168.1.118`).
+Investigation of the installed HP Smart / myHP app (`AD2F1837.myHP` version `64.52650.17152.0`) alongside live probes of a local HP ENVY 7640.
 
 ## Findings
 
@@ -10,7 +10,7 @@ Investigation of the installed HP Smart / myHP app (`AD2F1837.myHP` version `64.
 - `LocalState\xfiles.log` recorded an unhandled `System.NullReferenceException` inside `HP.Jarvis.DataCollection.Queue.QueueManager.ExecuteNextAction()`, caught by `HP.HPX.App.HookCrashHandlers`.
 
 ### 2. Orphaned eSCL jobs and timeouts `[SRC]`
-- Initial `GET http://192.168.1.118/eSCL/ScannerStatus` returned `<pwg:State>Processing</pwg:State>` with job `/eSCL/ScanJobs/24c54099-eb92-1f2b-9cbe-3c52821f1df2` at `<scan:Age>1920</scan:Age>` (later measured to be ~60 Hz device ticks rather than seconds, so roughly 32 seconds) in `JobScanning` with `ImagesCompleted = 0`, `ImagesToTransfer = 1`.
+- Initial `GET http://<scanner-ip>/eSCL/ScannerStatus` returned `<pwg:State>Processing</pwg:State>` with an active job at `<scan:Age>1920</scan:Age>` (later measured to be ~60 Hz device ticks rather than seconds, so roughly 32 seconds) in `JobScanning` with `ImagesCompleted = 0`, `ImagesToTransfer = 1`.
 - Live `/IoMgmt/Adapters` inspection later on 2026-12-27 showed `Wifi0` at `SignalStrength = 1`, `dBm = -87` on 2.4 GHz channel 5, matching the observed `ImageTransferError` stalls over Wi-Fi.
 - Minutes later, `GET /eSCL/ScannerStatus` timed out at 5 seconds while `/DevMgmt/ConsumableConfigDyn.xml` responded immediately.
 - A subsequent check showed `<pwg:State>Idle</pwg:State>` with recent jobs marked `Aborted` (`JobCanceledAtDevice`, `ImageTransferError`), confirming interrupted HTTP image transfers on the device.
@@ -23,5 +23,5 @@ Investigation of the installed HP Smart / myHP app (`AD2F1837.myHP` version `64.
 - Implication for Platen `[INF]`: preserve single-channel greyscale through cleanup and embed `/DeviceGray` JPEG streams directly into PDFs to keep files compact and sharp.
 
 ### 4. Windows WSD port fragility `[SRC]`
-- Windows has `HP1F1DF2 (HP ENVY 7640 series)` bound to a generic WSD print/scan port (`WSD-5caa35ae-f654-4dc4-8514-ca8c52a076ad`) using Microsoft's generic `WSD Scan Device` WIA driver.
+- Windows had the HP ENVY 7640 bound to a generic WSD print/scan port using Microsoft's generic `WSD Scan Device` WIA driver.
 - Direct HTTP eSCL bypasses WSD completely and exposes live ADF paper detection (`ScannerAdfLoaded`) and exact discrete capabilities without driver abstraction loss.
